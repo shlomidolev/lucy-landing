@@ -1347,7 +1347,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a => {
 document.getElementById('launch-lucy').addEventListener('click', e => {
   e.preventDefault();
   // TODO: Replace with actual Lucy PWA URL
-  alert('Replace this with your Lucy PWA URL!\n\nExample: https://lucy.secretskydb.com\nor your Cloudflare Workers URL');
+  window.open('https://lucy-demo-gateway.lucydemo.workers.dev', '_blank');
 });
 
 // Nav scroll effect
