@@ -1,0 +1,2037 @@
+<!DOCTYPE html>
+<!--
+  ============================================================================
+  Lucy — Private AI Assistant | SecretSkyDB
+  Copyright (c) 2025 SecretSkyDB. All rights reserved.
+
+  PROPRIETARY AND CONFIDENTIAL
+
+  This software and its documentation are protected by copyright law and
+  international treaties. Unauthorized reproduction, reverse engineering,
+  decompilation, or distribution of this software, or any portion of it,
+  is strictly prohibited and may result in civil and criminal penalties.
+
+  Protected by US Patents:
+    - US 9,742,739  (Accumulating Automata / Cascaded Equations)
+    - US 10,467,389 (Encrypted RAM Logic)
+
+  SecretSkyDB's Shamir Secret Sharing architecture for RAG and KV cache
+  is covered by issued patents and pending patent applications.
+
+  For licensing inquiries: contact@secretskydb.com
+  https://www.secretskydb.com
+  ============================================================================
+-->
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lucy — Private AI Assistant | SecretSkyDB</title>
+<meta name="description" content="Lucy is a privacy-preserving AI assistant powered by Shamir Secret Sharing. Your prompts, your data, your control. Try it now in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #0B1628;
+    --navy-mid: #12233D;
+    --navy-light: #1A2E48;
+    --blue: #3A6FA0;
+    --blue-bright: #4A9EE5;
+    --blue-glow: #2D7DD2;
+    --gold: #E8A44A;
+    --gold-dim: #C4883A;
+    --white: #F0F4F8;
+    --gray: #8A9BB5;
+    --bg-gradient: linear-gradient(168deg, #0B1628 0%, #12233D 40%, #162B45 100%);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--navy);
+    color: var(--white);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ═══ ANIMATED BACKGROUND ═══ */
+  .bg-canvas {
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+    background: var(--bg-gradient);
+  }
+
+  .bg-canvas::before {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(74,158,229,0.06) 0%, transparent 70%);
+    top: -100px; right: -100px;
+    animation: float-orb 20s ease-in-out infinite;
+  }
+
+  .bg-canvas::after {
+    content: '';
+    position: absolute;
+    width: 800px; height: 800px;
+    background: radial-gradient(circle, rgba(232,164,74,0.04) 0%, transparent 70%);
+    bottom: -200px; left: -200px;
+    animation: float-orb 25s ease-in-out infinite reverse;
+  }
+
+  @keyframes float-orb {
+    0%, 100% { transform: translate(0, 0); }
+    33% { transform: translate(40px, -30px); }
+    66% { transform: translate(-20px, 20px); }
+  }
+
+  /* ═══ NAV ═══ */
+  nav {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    padding: 1.2rem 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    backdrop-filter: blur(20px);
+    background: rgba(11, 22, 40, 0.85);
+    border-bottom: 1px solid rgba(74, 158, 229, 0.08);
+    transition: all 0.3s;
+  }
+
+  .nav-logo {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    text-decoration: none;
+  }
+
+  .nav-logo .diamond {
+    width: 32px; height: 32px;
+    background: linear-gradient(135deg, var(--blue-bright), var(--blue));
+    transform: rotate(45deg);
+    border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+    box-shadow: 0 0 20px rgba(74, 158, 229, 0.3);
+  }
+
+  .nav-logo .diamond span {
+    transform: rotate(-45deg);
+    font-family: 'Space Mono', monospace;
+    font-size: 14px;
+    font-weight: 700;
+    color: white;
+  }
+
+  .nav-brand {
+    font-weight: 600;
+    font-size: 1.1rem;
+    color: var(--white);
+    letter-spacing: -0.01em;
+  }
+
+  .nav-brand small {
+    display: block;
+    font-size: 0.65rem;
+    color: var(--gray);
+    font-weight: 400;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    margin-top: 1px;
+  }
+
+  .nav-links {
+    display: flex;
+    gap: 2rem;
+    align-items: center;
+  }
+
+  .nav-links a {
+    color: var(--gray);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 500;
+    transition: color 0.2s;
+    letter-spacing: 0.02em;
+  }
+
+  .nav-links a:hover { color: var(--white); }
+
+  .nav-links .btn-nav {
+    background: var(--gold);
+    color: var(--navy);
+    padding: 0.55rem 1.3rem;
+    border-radius: 6px;
+    font-weight: 600;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+
+  .nav-links .btn-nav:hover {
+    background: #f0b45e;
+    color: var(--navy);
+    transform: translateY(-1px);
+  }
+
+  /* ═══ HERO ═══ */
+  .hero {
+    position: relative;
+    z-index: 1;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8rem 2rem 4rem;
+  }
+
+  #shamir-canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  .hero-inner {
+    max-width: 900px;
+    text-align: center;
+    position: relative;
+    z-index: 2;
+  }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(74, 158, 229, 0.1);
+    border: 1px solid rgba(74, 158, 229, 0.2);
+    padding: 0.4rem 1rem;
+    border-radius: 100px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--blue-bright);
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    margin-bottom: 2rem;
+    animation: fadeUp 0.8s ease-out;
+  }
+
+  .hero-badge .dot {
+    width: 6px; height: 6px;
+    background: var(--gold);
+    border-radius: 50%;
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse-dot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  .hero h1 {
+    font-size: clamp(2.8rem, 6vw, 4.5rem);
+    font-weight: 700;
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+    margin-bottom: 1.5rem;
+    animation: fadeUp 0.8s ease-out 0.1s both;
+  }
+
+  .hero h1 .highlight {
+    background: linear-gradient(135deg, var(--blue-bright), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero p {
+    font-size: 1.2rem;
+    color: var(--gray);
+    max-width: 600px;
+    margin: 0 auto 2.5rem;
+    line-height: 1.7;
+    animation: fadeUp 0.8s ease-out 0.2s both;
+  }
+
+  .hero-cta {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+    animation: fadeUp 0.8s ease-out 0.3s both;
+  }
+
+  .btn-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: var(--gold);
+    color: var(--navy);
+    padding: 0.9rem 2rem;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 1rem;
+    transition: all 0.25s;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 24px rgba(232, 164, 74, 0.25);
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(232, 164, 74, 0.35);
+    background: #f0b45e;
+  }
+
+  .btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: transparent;
+    color: var(--white);
+    padding: 0.9rem 2rem;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 600;
+    font-size: 1rem;
+    border: 1px solid rgba(255,255,255,0.15);
+    transition: all 0.25s;
+  }
+
+  .btn-secondary:hover {
+    border-color: var(--blue-bright);
+    background: rgba(74, 158, 229, 0.08);
+    transform: translateY(-2px);
+  }
+
+  .hero-note {
+    margin-top: 2rem;
+    font-size: 0.8rem;
+    color: rgba(138, 155, 181, 0.6);
+    animation: fadeUp 0.8s ease-out 0.4s both;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ═══ SECTION COMMON ═══ */
+  section {
+    position: relative;
+    z-index: 1;
+    padding: 6rem 2rem;
+  }
+
+  .section-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.7rem;
+    color: var(--gold);
+    text-transform: uppercase;
+    letter-spacing: 0.2em;
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin-bottom: 1rem;
+    line-height: 1.2;
+  }
+
+  .section-subtitle {
+    font-size: 1.05rem;
+    color: var(--gray);
+    max-width: 600px;
+    line-height: 1.7;
+    margin-bottom: 3rem;
+  }
+
+  /* ═══ HOW IT WORKS ═══ */
+  .how-it-works {
+    border-top: 1px solid rgba(74, 158, 229, 0.08);
+  }
+
+  .steps-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 2rem;
+    margin-top: 2rem;
+  }
+
+  .step-card {
+    background: rgba(18, 35, 61, 0.6);
+    border: 1px solid rgba(74, 158, 229, 0.1);
+    border-radius: 12px;
+    padding: 2rem;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .step-card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 3px;
+    background: linear-gradient(90deg, var(--blue-bright), var(--gold));
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .step-card:hover::before { opacity: 1; }
+  .step-card:hover {
+    transform: translateY(-4px);
+    border-color: rgba(74, 158, 229, 0.2);
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.3);
+  }
+
+  .step-num {
+    font-family: 'Space Mono', monospace;
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: rgba(74, 158, 229, 0.15);
+    line-height: 1;
+    margin-bottom: 1rem;
+  }
+
+  .step-card h3 {
+    font-size: 1.15rem;
+    font-weight: 600;
+    margin-bottom: 0.75rem;
+    color: var(--white);
+  }
+
+  .step-card p {
+    font-size: 0.9rem;
+    color: var(--gray);
+    line-height: 1.6;
+  }
+
+  /* ═══ TRUST MODEL ═══ */
+  .trust-model {
+    background: rgba(18, 35, 61, 0.5);
+    border: 1px solid rgba(74, 158, 229, 0.12);
+    border-radius: 16px;
+    padding: 2.5rem;
+    margin-bottom: 2rem;
+  }
+
+  .trust-model-header {
+    text-align: center;
+    margin-bottom: 2rem;
+  }
+
+  .trust-model-header h3 {
+    font-size: 1.2rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  .trust-model-header p {
+    font-size: 0.9rem;
+    color: var(--gray);
+  }
+
+  .trust-roles {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1.5rem;
+  }
+
+  .trust-role {
+    text-align: center;
+    padding: 1.25rem 1rem;
+    background: rgba(11, 22, 40, 0.5);
+    border-radius: 10px;
+    border: 1px solid rgba(74, 158, 229, 0.08);
+  }
+
+  .trust-role-icon {
+    width: 48px; height: 48px;
+    border-radius: 12px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 0.75rem;
+    font-size: 1.3rem;
+  }
+
+  .trust-role-icon.cdn {
+    background: rgba(138, 155, 181, 0.1);
+    border: 1px solid rgba(138, 155, 181, 0.25);
+  }
+
+  .trust-role-icon.share {
+    background: rgba(74, 158, 229, 0.15);
+    border: 1px solid rgba(74, 158, 229, 0.3);
+  }
+
+  .trust-role h4 {
+    font-size: 0.9rem;
+    font-weight: 600;
+    margin-bottom: 0.4rem;
+  }
+
+  .trust-role-does {
+    font-size: 0.78rem;
+    color: var(--blue-bright);
+    margin-bottom: 0.5rem;
+  }
+
+  .trust-role-sees {
+    font-size: 0.75rem;
+    color: var(--gray);
+    line-height: 1.5;
+  }
+
+  .trust-role-sees strong {
+    color: var(--gold);
+  }
+
+  @media (max-width: 768px) {
+    .trust-roles { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  /* ═══ ARCHITECTURE VIZ ═══ */
+  .arch-section {
+    border-top: 1px solid rgba(74, 158, 229, 0.08);
+  }
+
+  .arch-diagram {
+    background: rgba(18, 35, 61, 0.4);
+    border: 1px solid rgba(74, 158, 229, 0.12);
+    border-radius: 16px;
+    padding: 3rem;
+    margin-top: 2rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .arch-flow {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+  }
+
+  .arch-node {
+    text-align: center;
+    padding: 1.5rem;
+    min-width: 140px;
+  }
+
+  .arch-icon {
+    width: 64px; height: 64px;
+    border-radius: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto 0.75rem;
+    font-size: 1.8rem;
+  }
+
+  .arch-icon.device { background: rgba(232, 164, 74, 0.15); border: 1px solid rgba(232, 164, 74, 0.3); }
+  .arch-icon.shares { background: rgba(74, 158, 229, 0.15); border: 1px solid rgba(74, 158, 229, 0.3); }
+  .arch-icon.llm { background: rgba(139, 92, 246, 0.15); border: 1px solid rgba(139, 92, 246, 0.3); }
+
+  .arch-node h4 {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.25rem;
+  }
+
+  .arch-node p {
+    font-size: 0.72rem;
+    color: var(--gray);
+    line-height: 1.4;
+  }
+
+  .arch-arrow {
+    font-size: 1.5rem;
+    color: rgba(74, 158, 229, 0.4);
+    animation: arrow-pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes arrow-pulse {
+    0%, 100% { opacity: 0.4; }
+    50% { opacity: 1; color: var(--gold); }
+  }
+
+  .arch-caption {
+    text-align: center;
+    margin-top: 2rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid rgba(74, 158, 229, 0.08);
+  }
+
+  .arch-caption p {
+    font-size: 0.85rem;
+    color: var(--gray);
+    line-height: 1.6;
+  }
+
+  .arch-caption strong {
+    color: var(--gold);
+    font-weight: 600;
+  }
+
+  /* ═══ USE CASES ═══ */
+  .use-cases {
+    border-top: 1px solid rgba(74, 158, 229, 0.08);
+  }
+
+  .cases-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+  }
+
+  .case-card {
+    background: rgba(18, 35, 61, 0.5);
+    border: 1px solid rgba(74, 158, 229, 0.1);
+    border-radius: 12px;
+    padding: 2rem;
+    transition: all 0.3s;
+  }
+
+  .case-card:hover {
+    border-color: rgba(232, 164, 74, 0.3);
+    transform: translateY(-2px);
+  }
+
+  .case-icon {
+    font-size: 2rem;
+    margin-bottom: 1rem;
+  }
+
+  .case-card h3 {
+    font-size: 1.05rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+  }
+
+  .case-card p {
+    font-size: 0.85rem;
+    color: var(--gray);
+    line-height: 1.6;
+  }
+
+  /* ═══ FEATURES STRIP ═══ */
+  .features-strip {
+    border-top: 1px solid rgba(74, 158, 229, 0.08);
+  }
+
+  .features-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 2rem;
+  }
+
+  .feature-item {
+    text-align: center;
+    padding: 1.5rem 1rem;
+  }
+
+  .feature-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 2.2rem;
+    font-weight: 700;
+    background: linear-gradient(135deg, var(--blue-bright), var(--gold));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    line-height: 1;
+    margin-bottom: 0.5rem;
+  }
+
+  .feature-item h4 {
+    font-size: 0.85rem;
+    font-weight: 600;
+    margin-bottom: 0.3rem;
+  }
+
+  .feature-item p {
+    font-size: 0.75rem;
+    color: var(--gray);
+  }
+
+  /* ═══ CTA SECTION ═══ */
+  .cta-section {
+    border-top: 1px solid rgba(74, 158, 229, 0.08);
+    text-align: center;
+    padding: 5rem 2rem;
+  }
+
+  .cta-section .section-title {
+    margin-bottom: 1rem;
+  }
+
+  .cta-section p {
+    color: var(--gray);
+    margin-bottom: 2rem;
+    font-size: 1.05rem;
+  }
+
+  .cta-buttons {
+    display: flex;
+    gap: 1rem;
+    justify-content: center;
+    flex-wrap: wrap;
+  }
+
+  /* ═══ FOOTER ═══ */
+  footer {
+    position: relative;
+    z-index: 1;
+    border-top: 1px solid rgba(74, 158, 229, 0.08);
+    padding: 2.5rem 2rem;
+  }
+
+  .footer-inner {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+
+  .footer-left {
+    font-size: 0.8rem;
+    color: var(--gray);
+  }
+
+  .footer-left a {
+    color: var(--blue-bright);
+    text-decoration: none;
+  }
+
+  .footer-links {
+    display: flex;
+    gap: 1.5rem;
+  }
+
+  .footer-links a {
+    color: var(--gray);
+    text-decoration: none;
+    font-size: 0.8rem;
+    transition: color 0.2s;
+  }
+
+  .footer-links a:hover { color: var(--white); }
+
+  /* ═══ SECURITY BADGES ═══ */
+  .trust-strip {
+    display: flex;
+    gap: 2rem;
+    justify-content: center;
+    align-items: center;
+    margin-top: 3rem;
+    flex-wrap: wrap;
+    animation: fadeUp 0.8s ease-out 0.5s both;
+  }
+
+  .trust-item {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.78rem;
+    color: rgba(138, 155, 181, 0.7);
+    font-weight: 500;
+  }
+
+  .trust-item .icon-shield {
+    width: 18px; height: 18px;
+    border: 1.5px solid rgba(74, 158, 229, 0.4);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.55rem;
+    color: var(--blue-bright);
+  }
+
+  /* ═══ MOBILE ═══ */
+  @media (max-width: 768px) {
+    nav { padding: 1rem; }
+    .nav-links { display: none; }
+    .hero { padding: 7rem 1.5rem 3rem; }
+    .steps-grid { grid-template-columns: 1fr; }
+    .cases-grid { grid-template-columns: 1fr; }
+    .features-row { grid-template-columns: repeat(2, 1fr); }
+    .arch-flow { flex-direction: column; }
+    .arch-arrow { transform: rotate(90deg); }
+    .footer-inner { flex-direction: column; text-align: center; }
+  }
+
+  /* ═══ MOBILE NAV TOGGLE ═══ */
+  .nav-toggle {
+    display: none;
+    background: none;
+    border: none;
+    color: var(--white);
+    font-size: 1.5rem;
+    cursor: pointer;
+  }
+
+  @media (max-width: 768px) {
+    .nav-toggle { display: block; }
+  }
+
+  /* ═══ SCROLL FADE ANIMATIONS ═══ */
+  .scroll-fade {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.7s ease-out, transform 0.7s ease-out;
+  }
+
+  .scroll-fade.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  .step-card.scroll-fade:nth-child(2) { transition-delay: 0.1s; }
+  .step-card.scroll-fade:nth-child(3) { transition-delay: 0.2s; }
+
+  .trust-role.scroll-fade:nth-child(2) { transition-delay: 0.08s; }
+  .trust-role.scroll-fade:nth-child(3) { transition-delay: 0.16s; }
+  .trust-role.scroll-fade:nth-child(4) { transition-delay: 0.24s; }
+
+  .case-card.scroll-fade:nth-child(2) { transition-delay: 0.1s; }
+  .case-card.scroll-fade:nth-child(3) { transition-delay: 0.2s; }
+
+  .feature-item.scroll-fade:nth-child(2) { transition-delay: 0.08s; }
+  .feature-item.scroll-fade:nth-child(3) { transition-delay: 0.16s; }
+  .feature-item.scroll-fade:nth-child(4) { transition-delay: 0.24s; }
+</style>
+</head>
+<body>
+
+<div class="bg-canvas"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="https://www.secretskydb.com" class="nav-logo">
+    <div class="diamond"><span>S</span></div>
+    <div class="nav-brand">
+      Lucy
+      <small>by SecretSkyDB</small>
+    </div>
+  </a>
+  <div class="nav-links">
+    <a href="#how-it-works">How It Works</a>
+    <a href="#architecture">Architecture</a>
+    <a href="#use-cases">Use Cases</a>
+    <a href="https://www.secretskydb.com" target="_blank">SecretSkyDB.com</a>
+    <a href="#try-lucy" class="btn-nav">Try Lucy →</a>
+  </div>
+  <button class="nav-toggle" onclick="document.querySelector('.nav-links').classList.toggle('show')" aria-label="Menu">☰</button>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <!-- Live secret-sharing animation canvas -->
+  <canvas id="shamir-canvas"></canvas>
+
+  <div class="hero-inner">
+    <div class="hero-badge">
+      <span class="dot"></span>
+      Patented Privacy-Preserving AI
+    </div>
+    <h1>
+      Your AI assistant.<br>
+      <span class="highlight">Mathematically private.</span>
+    </h1>
+    <p>
+      Lucy is a private AI assistant powered by Shamir Secret Sharing.
+      Your data is split across three independent cloud providers —
+      no single provider ever sees the complete picture.
+      The LLM runs on your device. Your prompts never leave your browser.
+    </p>
+    <div class="hero-cta">
+      <a href="#try-lucy" class="btn-primary">
+        ▶ Try Lucy in Your Browser
+      </a>
+      <a href="#how-it-works" class="btn-secondary">
+        See How It Works
+      </a>
+    </div>
+    <p class="hero-note">No download required · No account needed · Runs in any modern browser</p>
+
+    <div class="trust-strip">
+      <div class="trust-item">
+        <div class="icon-shield">✓</div>
+        Post-Quantum Secure
+      </div>
+      <div class="trust-item">
+        <div class="icon-shield">✓</div>
+        Information-Theoretic Privacy
+      </div>
+      <div class="trust-item">
+        <div class="icon-shield">✓</div>
+        US Patents 9,742,739 & 10,467,389
+      </div>
+      <div class="trust-item">
+        <div class="icon-shield">✓</div>
+        33+ AI Models Supported
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW IT WORKS -->
+<section class="how-it-works" id="how-it-works">
+  <div class="section-inner">
+    <div class="section-label">How It Works</div>
+    <h2 class="section-title">Privacy by math, not by policy</h2>
+    <p class="section-subtitle">
+      Traditional AI sends your data to a single server that sees everything.
+      Lucy splits your data so that no one — not even us — can read it.
+    </p>
+    <div class="steps-grid">
+      <div class="step-card">
+        <div class="step-num">01</div>
+        <h3>You ask a question</h3>
+        <p>Type your prompt in Lucy's chat interface — just like any AI assistant. Upload documents, create projects, choose from 33+ AI models.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">02</div>
+        <h3>Data is secret-shared</h3>
+        <p>Your query and document embeddings are split into mathematical shares using Shamir Secret Sharing across 3 independent nodes. Each share is meaningless alone.</p>
+      </div>
+      <div class="step-card">
+        <div class="step-num">03</div>
+        <h3>Search without seeing</h3>
+        <p>Nodes compute similarity on encrypted shares using multi-party computation. Results are reconstructed only on your device. No server ever sees your full data.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ARCHITECTURE -->
+<section class="arch-section" id="architecture">
+  <div class="section-inner">
+    <div class="section-label">Architecture</div>
+    <h2 class="section-title">Secret-shared RAG pipeline</h2>
+    <p class="section-subtitle">
+      Lucy's retrieval-augmented generation runs entirely on encrypted shares
+      distributed across three independent cloud providers.
+      No single provider — including us — ever sees your data.
+    </p>
+
+    <!-- Trust model explainer -->
+    <div class="trust-model">
+      <div class="trust-model-header">
+        <h3>Zero-trust by design</h3>
+        <p>Every component in Lucy's architecture has a clearly bounded role. No entity has access to complete data at any point.</p>
+      </div>
+      <div class="trust-roles">
+        <div class="trust-role">
+          <div class="trust-role-icon cdn">⬇</div>
+          <h4>Cloudflare CDN</h4>
+          <p class="trust-role-does">Delivers the Lucy app to your browser</p>
+          <p class="trust-role-sees">Sees: <strong>Nothing.</strong> Static file hosting only. No user data passes through.</p>
+        </div>
+        <div class="trust-role">
+          <div class="trust-role-icon share">◆</div>
+          <h4>Neon (Provider 1)</h4>
+          <p class="trust-role-does">Stores & computes on Share₁</p>
+          <p class="trust-role-sees">Sees: <strong>One meaningless share.</strong> Cannot reconstruct any data alone.</p>
+        </div>
+        <div class="trust-role">
+          <div class="trust-role-icon share">◆</div>
+          <h4>Supabase (Provider 2)</h4>
+          <p class="trust-role-does">Stores & computes on Share₂</p>
+          <p class="trust-role-sees">Sees: <strong>One meaningless share.</strong> Independent provider, separate jurisdiction.</p>
+        </div>
+        <div class="trust-role">
+          <div class="trust-role-icon share">◆</div>
+          <h4>Turso (Provider 3)</h4>
+          <p class="trust-role-does">Stores & computes on Share₃</p>
+          <p class="trust-role-sees">Sees: <strong>One meaningless share.</strong> No collusion path with other providers.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Architecture flow diagram -->
+    <div class="arch-diagram">
+      <div class="arch-flow">
+        <div class="arch-node">
+          <div class="arch-icon device">📱</div>
+          <h4>Your Device</h4>
+          <p>Query entered<br>Shares generated<br>Results reconstructed<br><em>The only place data is whole</em></p>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="arch-icon shares">◆</div>
+          <h4>Neon</h4>
+          <p>Share₁ storage<br>Dot product on share<br>Returns partial result</p>
+        </div>
+        <div class="arch-node">
+          <div class="arch-icon shares">◆</div>
+          <h4>Supabase</h4>
+          <p>Share₂ storage<br>Dot product on share<br>Returns partial result</p>
+        </div>
+        <div class="arch-node">
+          <div class="arch-icon shares">◆</div>
+          <h4>Turso</h4>
+          <p>Share₃ storage<br>Dot product on share<br>Returns partial result</p>
+        </div>
+        <div class="arch-arrow">→</div>
+        <div class="arch-node">
+          <div class="arch-icon llm">🧠</div>
+          <h4>On-Device LLM</h4>
+          <p>WASM / WebGPU<br>Runs in your browser<br><em>Prompts never leave your device</em></p>
+        </div>
+      </div>
+      <div class="arch-caption">
+        <p>
+          <strong>Degree-2 Shamir dot product protocol</strong> — each provider returns only a partial dot product share.
+          <strong>Your device — and only your device</strong> — performs Lagrange interpolation to reconstruct similarity scores,
+          selects top results, reassembles the original content, and feeds it to the on-device LLM.
+          No server, no cloud provider, no middleman ever sees complete data at any point.
+        </p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- NUMBERS -->
+<section class="features-strip">
+  <div class="section-inner">
+    <div class="features-row">
+      <div class="feature-item">
+        <div class="feature-number">0</div>
+        <h4>Keys to Steal</h4>
+        <p>No encryption keys exist</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-number">3</div>
+        <h4>Independent Nodes</h4>
+        <p>Multi-cloud share isolation</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-number">33+</div>
+        <h4>AI Models</h4>
+        <p>135M to 70B+ parameters</p>
+      </div>
+      <div class="feature-item">
+        <div class="feature-number">∞</div>
+        <h4>Quantum Resistance</h4>
+        <p>Information-theoretic security</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- USE CASES -->
+<section class="use-cases" id="use-cases">
+  <div class="section-inner">
+    <div class="section-label">Use Cases</div>
+    <h2 class="section-title">Built for sensitive data</h2>
+    <p class="section-subtitle">
+      Lucy is designed for environments where data privacy isn't optional —
+      it's the foundation.
+    </p>
+    <div class="cases-grid">
+      <div class="case-card">
+        <div class="case-icon">🏥</div>
+        <h3>Healthcare & Clinical Twins</h3>
+        <p>Query patient digital twins without exposing records. Secret-shared clinical data across hospital nodes enables AI-assisted care with full privacy compliance.</p>
+      </div>
+      <div class="case-card">
+        <div class="case-icon">🛡️</div>
+        <h3>Defense & Intelligence</h3>
+        <p>Information-theoretic security for classified document retrieval. Post-quantum safe — no "harvest now, decrypt later" risk. Zero-trust by architecture.</p>
+      </div>
+      <div class="case-card">
+        <div class="case-icon">🏦</div>
+        <h3>Financial Services</h3>
+        <p>Private RAG over regulated financial data. Cross-border compliance by design — no single jurisdiction holds the complete dataset. Audit-ready architecture.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TRY LUCY -->
+<section class="cta-section" id="try-lucy">
+  <div class="section-inner">
+    <div class="section-label">Try It Now</div>
+    <h2 class="section-title">Experience private AI in 30 seconds</h2>
+    <p>
+      No account. No download. No data collected.<br>
+      Just click and start chatting with mathematically private AI.
+    </p>
+    <div class="cta-buttons">
+      <a href="#" class="btn-primary" id="launch-lucy">
+        ▶ Launch Lucy in Browser
+      </a>
+      <a href="mailto:contact@secretskydb.com?subject=Enterprise%20Pilot%20Inquiry" class="btn-secondary">
+        Request Enterprise Pilot
+      </a>
+    </div>
+    <p class="hero-note" style="margin-top: 1.5rem;">
+      Works on desktop, tablet, and mobile · Install as PWA for full experience
+    </p>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-inner">
+    <div class="footer-left">
+      © 2025 <a href="https://www.secretskydb.com">SecretSkyDB</a> · All rights reserved ·
+      US Patents <a href="https://patents.google.com/patent/US9742739B2" target="_blank">9,742,739</a> &
+      <a href="https://patents.google.com/patent/US10467389B2" target="_blank">10,467,389</a>
+    </div>
+    <div class="footer-links">
+      <a href="https://www.secretskydb.com/company">About</a>
+      <a href="https://www.secretskydb.com/demos">Demos</a>
+      <a href="https://www.secretskydb.com/knowledge">Knowledge Base</a>
+      <a href="terms.html">Terms of Use</a>
+      <a href="mailto:contact@secretskydb.com">Contact</a>
+    </div>
+  </div>
+</footer>
+
+<script>
+// SHAMIR SECRET SHARING ANIMATION
+// Device in center, 3 share nodes orbiting around it
+(function() {
+  const canvas = document.getElementById('shamir-canvas');
+  const ctx = canvas.getContext('2d');
+  let W, H, dpr;
+  let particles = [];
+  let nodes = [];
+  let ambientDots = [];
+  let time = 0;
+  let phase = 'idle';
+  let phaseStart = 0;
+
+  const COLORS = {
+    gold: '#E8A44A', blue: '#4A9EE5',
+    share1: '#4A9EE5', share2: '#38BDF8', share3: '#818CF8',
+    device: '#E8A44A', reconstruct: '#34D399',
+  };
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    W = canvas.clientWidth; H = canvas.clientHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    setupNodes(); setupAmbientDots();
+  }
+
+  function setupNodes() {
+    const cx = W / 2, cy = H / 2;
+    const orbit = Math.min(W * 0.22, 200);
+    const a0 = -Math.PI / 2;
+    nodes = [
+      { id:'device', x:cx, y:cy, r:26, color:COLORS.device, label:'\uD83D\uDCF1', glow:COLORS.gold,
+        sub1:'Your Device', sub2:'Splits \u00B7 Reconstructs \u00B7 Runs LLM' },
+      { id:'s1', x:cx+orbit*Math.cos(a0), y:cy+orbit*Math.sin(a0),
+        r:18, color:COLORS.share1, label:'\u25C6', glow:COLORS.share1, sub1:'Neon', sub2:'Share\u2081 only' },
+      { id:'s2', x:cx+orbit*Math.cos(a0+Math.PI*2/3), y:cy+orbit*Math.sin(a0+Math.PI*2/3),
+        r:18, color:COLORS.share2, label:'\u25C6', glow:COLORS.share2, sub1:'Supabase', sub2:'Share\u2082 only' },
+      { id:'s3', x:cx+orbit*Math.cos(a0+Math.PI*4/3), y:cy+orbit*Math.sin(a0+Math.PI*4/3),
+        r:18, color:COLORS.share3, label:'\u25C6', glow:COLORS.share3, sub1:'Turso', sub2:'Share\u2083 only' },
+    ];
+  }
+
+  function setupAmbientDots() {
+    ambientDots = [];
+    for (let i = 0; i < 50; i++) {
+      ambientDots.push({
+        x: Math.random()*W, y: Math.random()*H,
+        r: Math.random()*1.2+0.3, speed: Math.random()*0.12+0.03,
+        ph: Math.random()*Math.PI*2, alpha: Math.random()*0.2+0.03,
+      });
+    }
+  }
+
+  function spawnParticle(from, to, color, delay) {
+    const dur = 1.2 + Math.random()*0.5;
+    const mx = (from.x+to.x)/2, my = (from.y+to.y)/2;
+    const dx = to.x-from.x, dy = to.y-from.y;
+    const px = -dy*0.2*(Math.random()-0.5), py = dx*0.2*(Math.random()-0.5);
+    particles.push({
+      fx:from.x, fy:from.y, tx:to.x, ty:to.y,
+      cx:mx+px, cy:my+py, color,
+      size: Math.random()*2+1.5, st: time+delay, dur,
+      trail:[], alive:true,
+    });
+  }
+
+  const PHASES = ['split','compute','return','answer','idle'];
+  const PDUR = { split:2.0, compute:1.2, return:2.0, answer:1.5, idle:1.5 };
+  let pi = 0;
+
+  function advancePhase() {
+    pi = (pi+1) % PHASES.length;
+    phase = PHASES[pi]; phaseStart = time;
+    const d = nodes[0], sh = [nodes[1],nodes[2],nodes[3]];
+    const sc = [COLORS.share1, COLORS.share2, COLORS.share3];
+    if (phase === 'split') {
+      sh.forEach((s,i) => { for(let j=0;j<4;j++) spawnParticle(d,s,sc[i],j*0.12); });
+    } else if (phase === 'return') {
+      sh.forEach((s,i) => { for(let j=0;j<3;j++) spawnParticle(s,d,sc[i],j*0.15); });
+    }
+  }
+
+  function hexRgba(hex, a) {
+    const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+    return 'rgba('+r+','+g+','+b+','+a+')';
+  }
+
+  function update(dt) {
+    time += dt;
+    if (time - phaseStart > PDUR[phase]) advancePhase();
+    particles.forEach(p => {
+      const e = time - p.st; if (e < 0) return;
+      const t = Math.min(e/p.dur, 1), t1 = 1-t;
+      p.x = t1*t1*p.fx + 2*t1*t*p.cx + t*t*p.tx;
+      p.y = t1*t1*p.fy + 2*t1*t*p.cy + t*t*p.ty;
+      p.trail.push({x:p.x, y:p.y, a:1}); if(p.trail.length>14) p.trail.shift();
+      p.trail.forEach(pt => pt.a *= 0.9);
+      if (t >= 1) p.alive = false;
+    });
+    particles = particles.filter(p => p.alive);
+  }
+
+  function drawNode(node, idx) {
+    const isDevice = idx === 0;
+    let ac = node.color, ag = node.glow;
+
+    // Answer phase: device pulses green
+    if (isDevice && phase === 'answer') {
+      const pulse = 0.5 + 0.5*Math.sin((time-phaseStart)*4);
+      if (pulse > 0.5) { ac = COLORS.reconstruct; ag = COLORS.reconstruct; }
+    }
+    // Compute phase: share nodes pulse
+    if (!isDevice && phase === 'compute') {
+      const pulse = 0.5 + 0.5*Math.sin((time-phaseStart)*6+idx);
+      const eg = pulse*12;
+      const gr = ctx.createRadialGradient(node.x,node.y,0,node.x,node.y,node.r*3+eg);
+      gr.addColorStop(0, hexRgba(node.color, 0.25)); gr.addColorStop(1, 'transparent');
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(node.x,node.y,node.r*3+eg,0,Math.PI*2); ctx.fill();
+    }
+
+    // Glow
+    const glR = node.r*2.5 + Math.sin(time*1.5+node.x*0.01)*3;
+    const gr = ctx.createRadialGradient(node.x,node.y,0,node.x,node.y,glR);
+    gr.addColorStop(0, hexRgba(ag, 0.12)); gr.addColorStop(1, 'transparent');
+    ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(node.x,node.y,glR,0,Math.PI*2); ctx.fill();
+
+    // Orbit ring for device
+    if (isDevice) {
+      const orbit = Math.min(W*0.22, 200);
+      ctx.strokeStyle = 'rgba(74,158,229,0.06)'; ctx.lineWidth = 1;
+      ctx.setLineDash([3,8]); ctx.beginPath(); ctx.arc(node.x,node.y,orbit,0,Math.PI*2); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
+    // Core
+    ctx.fillStyle = hexRgba(ac, 0.15);
+    ctx.beginPath(); ctx.arc(node.x,node.y,node.r,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = hexRgba(ac, 0.5); ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.arc(node.x,node.y,node.r,0,Math.PI*2); ctx.stroke();
+
+    // Icon
+    ctx.font = (node.r*0.85)+'px sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = hexRgba('#F0F4F8', 0.7);
+    ctx.fillText(node.label, node.x, node.y);
+
+    // Labels
+    ctx.font = '600 11px "DM Sans", sans-serif';
+    ctx.fillStyle = 'rgba(240,244,248,0.6)';
+    ctx.fillText(node.sub1, node.x, node.y + node.r + 16);
+    ctx.font = '400 9px "DM Sans", sans-serif';
+    ctx.fillStyle = 'rgba(138,155,181,0.45)';
+    ctx.fillText(node.sub2, node.x, node.y + node.r + 30);
+  }
+
+  function drawParticle(p) {
+    const e = time - p.st; if (e < 0) return;
+    for (let i=0; i<p.trail.length; i++) {
+      const pt = p.trail[i];
+      ctx.fillStyle = hexRgba(p.color, pt.a*0.4);
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, p.size*(i/p.trail.length)*0.6, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.shadowColor = p.color; ctx.shadowBlur = 10;
+    ctx.fillStyle = p.color;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI*2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function drawAmbient() {
+    ambientDots.forEach(d => {
+      d.y -= d.speed; d.x += Math.sin(time*0.4+d.ph)*0.15;
+      if (d.y < -5) { d.y = H+5; d.x = Math.random()*W; }
+      const fl = 0.5+0.5*Math.sin(time+d.ph);
+      ctx.fillStyle = 'rgba(74,158,229,'+(d.alpha*fl)+')';
+      ctx.beginPath(); ctx.arc(d.x,d.y,d.r,0,Math.PI*2); ctx.fill();
+    });
+  }
+
+  function drawPhaseLabel() {
+    const labels = {
+      split:'Splitting query into shares...', compute:'Computing on encrypted shares...',
+      return:'Returning partial results to device...', answer:'Reconstructing & running LLM on-device \u2713', idle:'',
+    };
+    if (!labels[phase]) return;
+    const orbit = Math.min(W*0.22, 200);
+    const y = H/2 + orbit + 60;
+    const fade = Math.min((time-phaseStart)*3, 1);
+    ctx.font = '500 11px "Space Mono", monospace'; ctx.textAlign = 'center';
+    ctx.fillStyle = phase==='answer' ? hexRgba(COLORS.reconstruct, fade*0.7) : hexRgba(COLORS.blue, fade*0.5);
+    ctx.fillText(labels[phase], W/2, y);
+  }
+
+  function draw() {
+    ctx.clearRect(0,0,W,H);
+    drawAmbient();
+    nodes.forEach((n,i) => drawNode(n,i));
+    particles.forEach(drawParticle);
+    drawPhaseLabel();
+  }
+
+  let lt = 0;
+  function loop(ts) {
+    const dt = Math.min((ts-lt)/1000, 0.1); lt = ts;
+    update(dt); draw();
+    requestAnimationFrame(loop);
+  }
+
+  window.addEventListener('resize', resize);
+  resize(); advancePhase();
+  requestAnimationFrame(loop);
+})();
+
+// SCROLL FADE-IN
+(function() {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => { if(e.isIntersecting) e.target.classList.add('visible'); });
+  }, { threshold:0.1, rootMargin:'0px 0px -60px 0px' });
+  document.querySelectorAll('.step-card,.case-card,.trust-role,.feature-item,.arch-diagram,.trust-model').forEach(el => {
+    el.classList.add('scroll-fade'); obs.observe(el);
+  });
+})();
+
+// Smooth scroll
+document.querySelectorAll('a[href^="#"]').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const t = document.querySelector(a.getAttribute('href'));
+    if (t) t.scrollIntoView({ behavior:'smooth', block:'start' });
+  });
+});
+
+// Launch Lucy
+document.getElementById('launch-lucy').addEventListener('click', e => {
+  e.preventDefault();
+  // TODO: Replace with actual Lucy PWA URL
+  alert('Replace this with your Lucy PWA URL!\n\nExample: https://lucy.secretskydb.com\nor your Cloudflare Workers URL');
+});
+
+// Nav scroll effect
+window.addEventListener('scroll', () => {
+  const nav = document.querySelector('nav');
+  nav.style.background = window.scrollY > 50 ? 'rgba(11,22,40,0.95)' : 'rgba(11,22,40,0.85)';
+});
+</script>
+
+<!-- ═══════════════════════════════════════════════════════ -->
+<!-- LUCY ASSISTANT BOT — Floating Chat Widget              -->
+<!-- ═══════════════════════════════════════════════════════ -->
+<style>
+  /* ═══ CHAT BUBBLE ═══ */
+  .chat-fab {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    z-index: 999;
+    width: 60px; height: 60px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--gold), #D4943E);
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 4px 24px rgba(232,164,74,0.4);
+    transition: all 0.3s;
+    animation: fab-entrance 0.5s ease-out;
+  }
+  .chat-fab:hover {
+    transform: scale(1.08);
+    box-shadow: 0 6px 32px rgba(232,164,74,0.55);
+  }
+  .chat-fab .fab-icon { font-size: 26px; transition: transform 0.3s; }
+  .chat-fab.open .fab-icon { transform: rotate(90deg); }
+  .chat-fab .fab-badge {
+    position: absolute; top: -2px; right: -2px;
+    width: 18px; height: 18px;
+    background: var(--blue-bright);
+    border-radius: 50%;
+    border: 2px solid var(--navy);
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  .chat-fab.open .fab-badge { display: none; }
+
+  @keyframes fab-entrance {
+    from { opacity: 0; transform: scale(0.5) translateY(20px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  /* ═══ CHAT WINDOW ═══ */
+  .chat-window {
+    position: fixed;
+    bottom: 96px; right: 24px;
+    z-index: 998;
+    width: 380px;
+    max-height: 520px;
+    background: #101D30;
+    border: 1px solid rgba(74,158,229,0.15);
+    border-radius: 16px;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 16px 64px rgba(0,0,0,0.5), 0 0 0 1px rgba(74,158,229,0.08);
+    transform: scale(0.9) translateY(20px);
+    opacity: 0;
+    pointer-events: none;
+    transition: all 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .chat-window.visible {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  /* Header */
+  .chat-header {
+    padding: 1rem 1.25rem;
+    background: rgba(18,35,61,0.8);
+    border-bottom: 1px solid rgba(74,158,229,0.1);
+    border-radius: 16px 16px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+  }
+  .chat-header-dot {
+    width: 10px; height: 10px;
+    background: var(--gold);
+    border-radius: 50%;
+    animation: pulse-dot 2s ease-in-out infinite;
+  }
+  .chat-header h4 {
+    font-size: 0.9rem; font-weight: 600; color: var(--white);
+  }
+  .chat-header p {
+    font-size: 0.68rem; color: var(--gray); margin-top: 1px;
+  }
+
+  /* Messages area */
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    max-height: 340px;
+    scroll-behavior: smooth;
+  }
+  .chat-messages::-webkit-scrollbar { width: 4px; }
+  .chat-messages::-webkit-scrollbar-thumb { background: rgba(74,158,229,0.2); border-radius: 4px; }
+
+  /* Message bubbles */
+  .chat-msg {
+    max-width: 85%;
+    padding: 0.65rem 0.9rem;
+    border-radius: 12px;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    animation: msg-in 0.3s ease-out;
+  }
+  .chat-msg.bot {
+    align-self: flex-start;
+    background: rgba(74,158,229,0.1);
+    border: 1px solid rgba(74,158,229,0.12);
+    color: var(--white);
+  }
+  .chat-msg.user {
+    align-self: flex-end;
+    background: rgba(232,164,74,0.15);
+    border: 1px solid rgba(232,164,74,0.2);
+    color: var(--white);
+  }
+  .chat-msg a {
+    color: var(--blue-bright);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+
+  @keyframes msg-in {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* Typing indicator */
+  .chat-typing {
+    display: flex; gap: 4px; padding: 0.65rem 0.9rem;
+    align-self: flex-start;
+  }
+  .chat-typing span {
+    width: 6px; height: 6px;
+    background: var(--blue-bright);
+    border-radius: 50%;
+    opacity: 0.4;
+    animation: typing-bounce 1.2s ease-in-out infinite;
+  }
+  .chat-typing span:nth-child(2) { animation-delay: 0.15s; }
+  .chat-typing span:nth-child(3) { animation-delay: 0.3s; }
+  @keyframes typing-bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-4px); opacity: 1; }
+  }
+
+  /* Quick replies */
+  .chat-quick-replies {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    padding: 0 0 0.25rem;
+    animation: msg-in 0.3s ease-out;
+  }
+  .chat-qr {
+    background: rgba(74,158,229,0.08);
+    border: 1px solid rgba(74,158,229,0.2);
+    color: var(--blue-bright);
+    padding: 0.4rem 0.75rem;
+    border-radius: 100px;
+    font-size: 0.72rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .chat-qr:hover {
+    background: rgba(74,158,229,0.18);
+    border-color: var(--blue-bright);
+    transform: translateY(-1px);
+  }
+
+  /* Input area */
+  .chat-input-area {
+    padding: 0.75rem;
+    border-top: 1px solid rgba(74,158,229,0.08);
+    display: flex;
+    gap: 0.5rem;
+  }
+  .chat-input {
+    flex: 1;
+    background: rgba(11,22,40,0.6);
+    border: 1px solid rgba(74,158,229,0.12);
+    border-radius: 8px;
+    padding: 0.55rem 0.75rem;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.82rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .chat-input::placeholder { color: rgba(138,155,181,0.5); }
+  .chat-input:focus { border-color: rgba(74,158,229,0.35); }
+  .chat-send {
+    background: var(--gold);
+    border: none;
+    border-radius: 8px;
+    padding: 0 0.75rem;
+    cursor: pointer;
+    color: var(--navy);
+    font-weight: 700;
+    font-size: 0.85rem;
+    transition: all 0.2s;
+  }
+  .chat-send:hover { background: #f0b45e; }
+
+  /* ═══ FORM STYLES inside chat ═══ */
+  .chat-form-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+    margin-top: 0.5rem;
+  }
+  .chat-form-input {
+    background: rgba(11,22,40,0.6);
+    border: 1px solid rgba(74,158,229,0.15);
+    border-radius: 6px;
+    padding: 0.45rem 0.65rem;
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .chat-form-input::placeholder { color: rgba(138,155,181,0.4); }
+  .chat-form-input:focus { border-color: var(--blue-bright); }
+  .chat-form-btn {
+    background: var(--gold);
+    border: none;
+    border-radius: 6px;
+    padding: 0.5rem;
+    color: var(--navy);
+    font-weight: 600;
+    font-size: 0.78rem;
+    cursor: pointer;
+    margin-top: 0.25rem;
+    transition: all 0.2s;
+    font-family: 'DM Sans', sans-serif;
+  }
+  .chat-form-btn:hover { background: #f0b45e; }
+
+  /* Mobile */
+  @media (max-width: 480px) {
+    .chat-window {
+      right: 8px; bottom: 80px;
+      width: calc(100vw - 16px);
+      max-height: 70vh;
+    }
+    .chat-fab { bottom: 16px; right: 16px; width: 52px; height: 52px; }
+  }
+</style>
+
+<!-- Chat FAB -->
+<button class="chat-fab" id="chat-fab" aria-label="Open chat assistant">
+  <span class="fab-icon">💬</span>
+  <span class="fab-badge"></span>
+</button>
+
+<!-- Chat Window -->
+<div class="chat-window" id="chat-window">
+  <div class="chat-header">
+    <div class="chat-header-dot"></div>
+    <div>
+      <h4>Lucy Assistant</h4>
+      <p>Ask about Lucy, SSDB, or request a demo</p>
+    </div>
+  </div>
+  <div class="chat-messages" id="chat-messages"></div>
+  <div class="chat-input-area">
+    <input class="chat-input" id="chat-input" type="text" placeholder="Type a question..." autocomplete="off">
+    <button class="chat-send" id="chat-send">→</button>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════
+// LUCY ASSISTANT — Rule-based chatbot
+// Free, no API key, no external deps
+// ═══════════════════════════════════════════════════════
+(function() {
+  const fab = document.getElementById('chat-fab');
+  const win = document.getElementById('chat-window');
+  const msgs = document.getElementById('chat-messages');
+  const inp = document.getElementById('chat-input');
+  const sendBtn = document.getElementById('chat-send');
+  let isOpen = false;
+  let firstOpen = true;
+
+  // ── Toggle ──
+  fab.addEventListener('click', () => {
+    isOpen = !isOpen;
+    win.classList.toggle('visible', isOpen);
+    fab.classList.toggle('open', isOpen);
+    fab.querySelector('.fab-icon').textContent = isOpen ? '✕' : '💬';
+    if (isOpen && firstOpen) {
+      firstOpen = false;
+      setTimeout(() => showWelcome(), 400);
+    }
+    if (isOpen) setTimeout(() => inp.focus(), 350);
+  });
+
+  // ── Send ──
+  sendBtn.addEventListener('click', handleSend);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter') handleSend(); });
+
+  function handleSend() {
+    const text = inp.value.trim();
+    if (!text) return;
+    addMsg(text, 'user');
+    inp.value = '';
+    processInput(text);
+  }
+
+  // ── Add message ──
+  function addMsg(html, type) {
+    const div = document.createElement('div');
+    div.className = 'chat-msg ' + type;
+    div.innerHTML = html;
+    msgs.appendChild(div);
+    scrollBottom();
+  }
+
+  function addQuickReplies(options) {
+    const wrap = document.createElement('div');
+    wrap.className = 'chat-quick-replies';
+    options.forEach(opt => {
+      const btn = document.createElement('button');
+      btn.className = 'chat-qr';
+      btn.textContent = opt.label;
+      btn.addEventListener('click', () => {
+        wrap.remove();
+        addMsg(opt.label, 'user');
+        setTimeout(() => opt.action(), 300);
+      });
+      wrap.appendChild(btn);
+    });
+    msgs.appendChild(wrap);
+    scrollBottom();
+  }
+
+  function showTyping() {
+    const div = document.createElement('div');
+    div.className = 'chat-typing';
+    div.id = 'typing-indicator';
+    div.innerHTML = '<span></span><span></span><span></span>';
+    msgs.appendChild(div);
+    scrollBottom();
+  }
+
+  function hideTyping() {
+    const el = document.getElementById('typing-indicator');
+    if (el) el.remove();
+  }
+
+  function botReply(html, thenFn) {
+    showTyping();
+    const delay = 500 + Math.min(html.length * 8, 1200);
+    setTimeout(() => {
+      hideTyping();
+      addMsg(html, 'bot');
+      if (thenFn) setTimeout(thenFn, 300);
+    }, delay);
+  }
+
+  function scrollBottom() {
+    setTimeout(() => { msgs.scrollTop = msgs.scrollHeight; }, 50);
+  }
+
+  // ── Welcome ──
+  function showWelcome() {
+    botReply("Hi! 👋 I'm Lucy's assistant. I can help you understand how Lucy works, try a demo, or connect you with our team.", () => {
+      addQuickReplies([
+        { label: '🔍 How does Lucy work?', action: answerHowItWorks },
+        { label: '▶️ Try the demo', action: answerTryDemo },
+        { label: '🏥 Healthcare use case', action: answerHealthcare },
+        { label: '📩 Request a pilot', action: showPilotForm },
+        { label: '📅 Schedule a meeting', action: answerSchedule },
+        { label: '🌐 SecretSkyDB.com', action: answerWebsite },
+      ]);
+    });
+  }
+
+  // ── Answers ──
+  function answerHowItWorks() {
+    botReply("Lucy is a <b>private AI assistant</b> powered by <b>Shamir Secret Sharing</b>. Here's the key idea:", () => {
+      botReply("Your data is split into 3 mathematical shares, each stored on a <b>different cloud provider</b> (Neon, Supabase, Turso). No single provider ever sees your complete data — each share is meaningless on its own.", () => {
+        botReply("When you search, each provider computes a <b>partial dot product</b> on its share. Your device collects the 3 partial results and reconstructs the answer using <b>Lagrange interpolation</b>. The LLM runs on-device too — your prompts never leave your browser.", () => {
+          botReply("The security is <b>information-theoretic</b> — it can't be broken even with infinite computing power, including quantum computers. No keys to steal, no encryption to crack. Protected by <a href='https://patents.google.com/patent/US9742739B2' target='_blank'>US Patents</a>.", () => {
+            addQuickReplies([
+              { label: '▶️ Try it now', action: answerTryDemo },
+              { label: '🛡️ Defense use case', action: answerDefense },
+              { label: '🏥 Healthcare use case', action: answerHealthcare },
+              { label: '📩 Request a pilot', action: showPilotForm },
+            ]);
+          });
+        });
+      });
+    });
+  }
+
+  function answerTryDemo() {
+    botReply("Lucy runs right in your browser — no download, no account needed! Click below to launch it:", () => {
+      botReply('👉 <a href="#try-lucy" onclick="document.getElementById(\'chat-fab\').click()">Launch Lucy Demo</a><br><br>You can also install it as a <b>PWA</b> (Progressive Web App) on your phone — just tap "Add to Home Screen" for a native app experience.', () => {
+        addQuickReplies([
+          { label: '🔍 How is my data protected?', action: answerDataProtection },
+          { label: '🤖 What AI models are supported?', action: answerModels },
+          { label: '📩 Request enterprise pilot', action: showPilotForm },
+        ]);
+      });
+    });
+  }
+
+  function answerDataProtection() {
+    botReply("Great question! Here's what each entity in the system sees:", () => {
+      botReply("<b>Cloudflare CDN</b> — delivers the app files only. Sees zero user data.<br><br><b>Neon</b> — holds Share₁ only. Meaningless alone.<br><b>Supabase</b> — holds Share₂ only. Different provider, different jurisdiction.<br><b>Turso</b> — holds Share₃ only. No collusion path.<br><br><b>Your device</b> — the ONLY place data is ever complete. Reconstruction + LLM execution happen here.", () => {
+        addQuickReplies([
+          { label: '🔐 Is it quantum-safe?', action: answerQuantum },
+          { label: '📩 Request a pilot', action: showPilotForm },
+          { label: '📅 Schedule a call', action: answerSchedule },
+        ]);
+      });
+    });
+  }
+
+  function answerQuantum() {
+    botReply("Yes! Lucy's security is <b>information-theoretic</b>, not computational. Traditional encryption (AES, RSA) can theoretically be broken with enough computing power. Shamir Secret Sharing <b>cannot</b> — even a quantum computer with unlimited power can't reconstruct data from fewer than the threshold number of shares.", () => {
+      botReply("This also means there's no risk of <b>\"harvest now, decrypt later\"</b> attacks — where adversaries store encrypted data today hoping to break it with future quantum computers. With Lucy, there's nothing to decrypt.", () => {
+        addQuickReplies([
+          { label: '🏥 Healthcare use case', action: answerHealthcare },
+          { label: '🛡️ Defense use case', action: answerDefense },
+          { label: '📩 Request a pilot', action: showPilotForm },
+        ]);
+      });
+    });
+  }
+
+  function answerModels() {
+    botReply("Lucy supports <b>33+ AI models</b> ranging from 135M to 70B+ parameters, running via three execution paths:", () => {
+      botReply("<b>WASM</b> — lightweight models run directly in your browser<br><b>WebGPU</b> — hardware-accelerated models using your device's GPU<br><b>Ollama</b> — larger models running locally on your machine<br><br>All paths keep your prompts on-device. No data sent to external AI services.", () => {
+        addQuickReplies([
+          { label: '▶️ Try it now', action: answerTryDemo },
+          { label: '📩 Enterprise pilot', action: showPilotForm },
+        ]);
+      });
+    });
+  }
+
+  function answerHealthcare() {
+    botReply("Healthcare is Lucy's strongest vertical. Here's the vision:", () => {
+      botReply("🏥 <b>Clinical Digital Twins</b> — a patient's complete medical history, vitals, genomics, and treatment data stored as a secret-shared knowledge base. Clinicians query the twin via natural language without any single server ever holding the complete patient record.", () => {
+        botReply("The architecture enables <b>federated querying across hospitals</b> — find similar patients across institutions for treatment insights without exposing individual records. Fully compliant with privacy regulations by design, not by policy.", () => {
+          addQuickReplies([
+            { label: '📩 Request healthcare pilot', action: showPilotForm },
+            { label: '📅 Schedule a call', action: answerSchedule },
+            { label: '🔍 How does it work?', action: answerHowItWorks },
+          ]);
+        });
+      });
+    });
+  }
+
+  function answerDefense() {
+    botReply("🛡️ <b>Defense & Intelligence</b> — Lucy provides information-theoretic security for classified document retrieval and analysis:", () => {
+      botReply("<b>Post-quantum safe</b> — no \"harvest now, decrypt later\" risk<br><b>Zero-trust by architecture</b> — no single node compromise exposes data<br><b>Edge-deployable</b> — 3 share nodes on MEC infrastructure, on-device LLM<br><b>Offline-capable</b> — PWA with local cache, sync when connected<br><br>Maps directly to CMMC and zero-trust mandates.", () => {
+        addQuickReplies([
+          { label: '📩 Request pilot', action: showPilotForm },
+          { label: '📅 Schedule a call', action: answerSchedule },
+          { label: '🏦 Financial services', action: answerFinance },
+        ]);
+      });
+    });
+  }
+
+  function answerFinance() {
+    botReply("🏦 <b>Financial Services</b> — Lucy enables private RAG over regulated data:", () => {
+      botReply("<b>Cross-border compliance</b> — data split across jurisdictions, no single entity holds the complete dataset<br><b>Audit-ready</b> — every query is traceable, shares are independently verifiable<br><b>Insider threat protection</b> — even privileged admins at any single provider see only meaningless shares", () => {
+        addQuickReplies([
+          { label: '📩 Request pilot', action: showPilotForm },
+          { label: '📅 Schedule a call', action: answerSchedule },
+        ]);
+      });
+    });
+  }
+
+  function answerWebsite() {
+    botReply("🌐 Visit our main site to learn more about SecretSkyDB's full platform:<br><br>👉 <a href='https://www.secretskydb.com' target='_blank'>SecretSkyDB.com</a><br><br>You'll find demos, architecture details, our knowledge base, and company information.", () => {
+      addQuickReplies([
+        { label: '🔍 How does Lucy work?', action: answerHowItWorks },
+        { label: '▶️ Try the demo', action: answerTryDemo },
+        { label: '📩 Request a pilot', action: showPilotForm },
+      ]);
+    });
+  }
+
+  function answerSchedule() {
+    botReply("📅 Let's set up a call! You can reach us directly:", () => {
+      // TODO: Replace with actual Calendly link
+      botReply("📧 <a href='mailto:contact@secretskydb.com?subject=Meeting%20Request%20-%20Lucy%20Demo'>contact@secretskydb.com</a><br>📞 +1-929-545-1806<br>🌐 <a href='https://www.secretskydb.com' target='_blank'>SecretSkyDB.com</a><br><br>Or send me your details and preferred time, and we'll reach out to you:", () => {
+        addQuickReplies([
+          { label: '📩 Leave my details', action: showPilotForm },
+          { label: '🔍 Learn more first', action: answerHowItWorks },
+        ]);
+      });
+    });
+  }
+
+  // ── Pilot Interest Form ──
+  function showPilotForm() {
+    botReply("Great! Let me collect a few details so our team can follow up:", () => {
+      const formDiv = document.createElement('div');
+      formDiv.className = 'chat-msg bot';
+      formDiv.innerHTML = `
+        <div class="chat-form-group">
+          <input class="chat-form-input" id="pf-name" type="text" placeholder="Your name">
+          <input class="chat-form-input" id="pf-email" type="email" placeholder="Email address">
+          <input class="chat-form-input" id="pf-org" type="text" placeholder="Organization">
+          <select class="chat-form-input" id="pf-vertical" style="cursor:pointer;">
+            <option value="" disabled selected>Select your industry</option>
+            <option value="healthcare">Healthcare</option>
+            <option value="defense">Defense / Government</option>
+            <option value="finance">Financial Services</option>
+            <option value="legal">Legal</option>
+            <option value="other">Other</option>
+          </select>
+          <input class="chat-form-input" id="pf-usecase" type="text" placeholder="Brief use case (optional)">
+          <button class="chat-form-btn" id="pf-submit">Submit Request →</button>
+        </div>
+      `;
+      msgs.appendChild(formDiv);
+      scrollBottom();
+
+      document.getElementById('pf-submit').addEventListener('click', () => {
+        const name = document.getElementById('pf-name').value.trim();
+        const email = document.getElementById('pf-email').value.trim();
+        const org = document.getElementById('pf-org').value.trim();
+        const vert = document.getElementById('pf-vertical').value;
+        const usecase = document.getElementById('pf-usecase').value.trim();
+
+        if (!name || !email) {
+          botReply("Please fill in at least your name and email so we can reach you.");
+          return;
+        }
+
+        // Build mailto with pre-filled subject and body
+        const subject = encodeURIComponent('Lucy Enterprise Pilot Interest — ' + org);
+        const body = encodeURIComponent(
+          'New pilot interest from Lucy landing page:\n\n' +
+          'Name: ' + name + '\n' +
+          'Email: ' + email + '\n' +
+          'Organization: ' + org + '\n' +
+          'Industry: ' + vert + '\n' +
+          'Use case: ' + (usecase || 'Not specified') + '\n'
+        );
+
+        // Open mailto (sends to your inbox)
+        window.open('mailto:contact@secretskydb.com?subject=' + subject + '&body=' + body, '_blank');
+
+        botReply("Thanks, " + name + "! 🎉 I've prepared an email with your details — please send it from the window that just opened. Our team will follow up within 24 hours.", () => {
+          botReply("In the meantime, feel free to <a href='#try-lucy'>try Lucy in your browser</a> or explore more:", () => {
+            addQuickReplies([
+              { label: '▶️ Try the demo', action: answerTryDemo },
+              { label: '🔍 How does it work?', action: answerHowItWorks },
+              { label: '🏥 Healthcare use case', action: answerHealthcare },
+            ]);
+          });
+        });
+      });
+    });
+  }
+
+  // ── Natural language processing (keyword matching) ──
+  function processInput(text) {
+    const t = text.toLowerCase();
+
+    // Greetings
+    if (/^(hi|hello|hey|shalom|hola)\b/.test(t)) {
+      botReply("Hello! 👋 How can I help you today?", () => {
+        addQuickReplies([
+          { label: '🔍 How does Lucy work?', action: answerHowItWorks },
+          { label: '▶️ Try the demo', action: answerTryDemo },
+          { label: '📩 Request a pilot', action: showPilotForm },
+        ]);
+      });
+      return;
+    }
+
+    // How it works / architecture
+    if (/how.*(work|does|lucy|split|shar|architec|built)/.test(t) || /shamir|secret.shar|mpc|multi.party/.test(t)) {
+      answerHowItWorks(); return;
+    }
+
+    // Demo / try
+    if (/demo|try|test|download|install|launch|pwa/.test(t)) {
+      answerTryDemo(); return;
+    }
+
+    // Privacy / security / data protection
+    if (/priv|secur|protect|safe|trust|breach|hack|encrypt/.test(t)) {
+      answerDataProtection(); return;
+    }
+
+    // Quantum
+    if (/quantum|post.quantum|future.proof/.test(t)) {
+      answerQuantum(); return;
+    }
+
+    // Models / AI
+    if (/model|llm|ai|wasm|webgpu|ollama|gpt|gemini|param/.test(t)) {
+      answerModels(); return;
+    }
+
+    // Healthcare
+    if (/health|hospital|clinical|twin|patient|hipaa|medical|doctor|nurs/.test(t)) {
+      answerHealthcare(); return;
+    }
+
+    // Defense
+    if (/defen|military|classified|intelligence|government|cmmc|zero.trust|disa/.test(t)) {
+      answerDefense(); return;
+    }
+
+    // Finance
+    if (/financ|bank|trading|compliance|regulat|gdpr|audit/.test(t)) {
+      answerFinance(); return;
+    }
+
+    // Meeting / schedule / call
+    if (/meet|schedul|call|zoom|calendar|talk|discuss|connect/.test(t)) {
+      answerSchedule(); return;
+    }
+
+    // Pilot / enterprise / contact
+    if (/pilot|enterprise|contact|partner|pricing|license|buy|integrat/.test(t)) {
+      showPilotForm(); return;
+    }
+
+    // Patent
+    if (/patent|ip|intellect/.test(t)) {
+      botReply("SecretSkyDB's technology is protected by multiple US patents:<br><br>• <a href='https://patents.google.com/patent/US9742739B2' target='_blank'>US 9,742,739</a> — Accumulating Automata / Cascaded Equations<br>• <a href='https://patents.google.com/patent/US10467389B2' target='_blank'>US 10,467,389</a> — Encrypted RAM Logic<br><br>Additional patent applications are pending.", () => {
+        addQuickReplies([
+          { label: '🔍 How does it work?', action: answerHowItWorks },
+          { label: '📩 Contact us', action: showPilotForm },
+        ]);
+      });
+      return;
+    }
+
+    // Website
+    if (/website|secretskydb\.com|main.site|company|about/.test(t)) {
+      answerWebsite(); return;
+    }
+
+    // Cloudflare / who sees data
+    if (/cloudflare|who.see|cdn|host|where.*data|neon|supabase|turso/.test(t)) {
+      answerDataProtection(); return;
+    }
+
+    // Fallback
+    botReply("I'm not sure I understood that, but I'd love to help! Here are some things I can tell you about:", () => {
+      addQuickReplies([
+        { label: '🔍 How does Lucy work?', action: answerHowItWorks },
+        { label: '▶️ Try the demo', action: answerTryDemo },
+        { label: '🏥 Use cases', action: answerHealthcare },
+        { label: '📩 Talk to our team', action: showPilotForm },
+      ]);
+    });
+  }
+})();
+</script>
+
+</body>
+</html>
